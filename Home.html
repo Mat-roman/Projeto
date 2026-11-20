@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Aurora</title>
+
+    <!-- Bootstrap -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css">
+
+    <!-- Ícones Google -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined">
+    
+    <!-- Ícones Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header>
+      <nav class="navbar navbar-expand-lg navbar-dark navbar-aurora">
+          <div class="container-fluid px-4">
+
+              <!-- Logo -->
+              <a class="navbar-brand" href="Home.html">
+                  <img src="https://i.postimg.cc/44Fzr0NL/logo.jpg"
+                      alt="Aurora" width="70">
+              </a>
+
+              <div class="separador-navbar"></div>
+
+              <!-- Menu mobile -->
+              <button class="navbar-toggler" type="button"
+                      data-bs-toggle="collapse"
+                      data-bs-target="#menuAurora"
+                      aria-controls="menuAurora"
+                      aria-expanded="false"
+                      aria-label="Abrir menu">
+                  <span class="navbar-toggler-icon"></span>
+              </button>
+
+              <div class="collapse navbar-collapse" id="menuAurora">
+
+                  <ul class="navbar-nav me-auto align-items-lg-center">
+                      <li class="nav-item">
+                          <a class="nav-link" href="#modelos">
+                              Modelos
+                          </a>
+                      </li>
+
+                      <li class="nav-item">
+                          <a class="nav-link" href="#configurar">
+                              Configure seu novo Aurora
+                          </a>
+                      </li>
+
+                      <li class="nav-item">
+                          <a class="nav-link" href="#ofertas">
+                              Conheça nossas ofertas
+                          </a>
+                      </li>
+
+                      <li class="nav-item">
+                          <a class="nav-link" href="#servicos">
+                              Serviços e Pós-vendas
+                          </a>
+                      </li>
+                  </ul>
+
+                  <!-- Ícone do usuário -->
+                  <a href="login.html"
+                    class="nav-link btn-usuario"
+                    aria-label="Área do usuário">
+                      <span class="material-symbols-outlined"
+                            aria-hidden="true">
+                          account_circle
+                      </span>
+                  </a>
+
+              </div>
+          </div>
+      </nav>
+  </header>
+
+  <!-- CARROSSEL -->
+  <section aria-label="Destaques Aurora">
+      <div id="carouselExampleInterval"
+          class="carousel slide">
+
+          <div class="carousel-inner" id="imagensCarousel">
+              <!-- Imagens carregadas pelo MockAPI -->
+          </div>
+
+          <button class="carousel-control-prev"
+                  type="button"
+                  data-bs-target="#carouselExampleInterval"
+                  data-bs-slide="prev">
+              <span class="carousel-control-prev-icon"
+                    aria-hidden="true"></span>
+              <span class="visually-hidden">Anterior</span>
+          </button>
+
+          <button class="carousel-control-next"
+                  type="button"
+                  data-bs-target="#carouselExampleInterval"
+                  data-bs-slide="next">
+              <span class="carousel-control-next-icon"
+                    aria-hidden="true"></span>
+              <span class="visually-hidden">Próximo</span>
+          </button>
+
+      </div>
+  </section>
+
+
+<main class="principal">
+    <section class="container py-5" id="modelos">
+        <h2 class="mb-4">Conheça nossos modelos</h2>
+        <div class="row g-4" id="cardsVeiculos">
+            <!-- Cards -->
+        </div>
+    </section>
+</main>
+
+<!-- cards -->
+<div class="modal fade" id="modalVeiculo" tabindex="-1"
+     aria-labelledby="tituloVeiculo" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="tituloVeiculo"></h2>
+                <button type="button" class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="Fechar"></button>
+            </div>
+
+            <div class="modal-body">
+                <img id="imagemVeiculo" class="img-fluid w-100" alt="">
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<footer class="rodape text-white py-5">
+    <div class="container">
+        <div class="row g-4">
+
+            <!-- Marca -->
+            <div class="col-12 col-md-4">
+                <h2 class="fw-bold">AURORA</h2>
+                <p>
+                    O futuro da mobilidade começa aqui.
+                    Design, tecnologia e inovação.
+                </p>
+            </div>
+
+            <!-- Navegação -->
+            <div class="col-6 col-md-3">
+                <h3 class="h6 fw-bold">Navegação</h3>
+
+                <ul class="list-unstyled">
+                    <li><a href="#modelos">Nossos modelos</a></li>
+                    <li><a href="#configurar">Configurador</a></li>
+                    <li><a href="#ofertas">Ofertas</a></li>
+                    <li><a href="#servicos">Serviços</a></li>
+                </ul>
+            </div>
+
+            <!-- Suporte -->
+            <div class="col-6 col-md-3">
+                <h3 class="h6 fw-bold">Suporte</h3>
+
+                <ul class="list-unstyled">
+                    <li><a href="#contato">Contato</a></li>
+                    <li><a href="#ajuda">Central de ajuda</a></li>
+                    <li><a href="#privacidade">Privacidade</a></li>
+                </ul>
+            </div>
+
+            <!-- Redes sociais -->
+            <div class="col-12 col-md-2">
+                <h3 class="h6 fw-bold">Redes sociais</h3>
+
+                <div class="d-flex gap-3 mt-3">
+                    <a href="#" aria-label="Instagram">
+                        <i class="fa-brands fa-instagram"></i>
+                    </a>
+
+                    <a href="#" aria-label="Facebook">
+                        <i class="fa-brands fa-facebook-f"></i>
+                    </a>
+
+                    <a href="#" aria-label="YouTube">
+                        <i class="fa-brands fa-youtube"></i>
+                    </a>
+
+                </div>
+            </div>
+
+        </div>
+
+        <hr class="my-4">
+
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+            <small>
+                © 2026 Aurora. Todos os direitos reservados.
+            </small>
+        </div>
+
+    </div>
+</footer>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- JavaScript da aplicação -->
+<script src="app.js"></script>
+
+</body>
+</html>

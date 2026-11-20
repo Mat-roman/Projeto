@@ -1,0 +1,165 @@
+/*-------------------------Navbar-------------------------*/
+
+.navbar-aurora {
+  background: linear-gradient(110deg, #050a13, #173653);
+  min-height: 70px;
+  box-shadow: 0 4px 15px #0005;
+}
+
+.separador-navbar {
+  width: 2px;
+  height: 42px;
+  background: #aebdca;
+  margin: 0 18px 0 8px;
+  flex-shrink: 0;
+}
+
+.navbar-aurora .navbar-brand img {
+  max-height: 50px;
+  width: auto;
+}
+
+.navbar-aurora .nav-link {
+  color: #f5f7fa;
+  font-size: 14px;
+  font-weight: 600;
+  margin-right: 20px;
+}
+
+.navbar-aurora .nav-link:hover {
+  color: #b8cfe4;
+}
+
+.btn-usuario {
+  display: flex;
+  align-items: center;
+  color: white;
+}
+
+.btn-usuario .material-symbols-outlined {
+  font-size: 30px;
+}
+
+@media (max-width: 991px) {
+  .separador-navbar {
+    display: none;
+  }
+}
+
+/*-------------------------Carousel-------------------------*/
+
+#carouselExampleInterval .carousel-item img {
+  height: 500px;
+  object-fit: fill;
+}
+
+/*-------------------------Card-------------------------*/
+
+.principal {
+  background: #f3f5f8;
+}
+
+.card-aurora {
+  border: none;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 15px #0002;
+  transition: transform 0.3s;
+}
+
+.card-aurora:hover {
+  transform: translateY(-5px);
+}
+
+.card-aurora .card-img-top {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.card-aurora .card-body {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+}
+
+.card-aurora .card-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: #102943;
+}
+
+.card-aurora .card-text {
+  font-size: 14px;
+  color: #555;
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+
+.btn-aurora {
+  background: #102943;
+  color: white;
+  border-radius: 6px;
+  padding: 12px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: auto;
+  align-self: flex-start;
+}
+
+.btn-aurora:hover {
+  background: #24527a;
+  color: white;
+}
+
+@media (max-width: 576px) {
+  .card-aurora .card-body {
+    padding: 16px;
+  }
+
+  .card-aurora .card-title {
+    font-size: 18px;
+  }
+}
+
+
+/*-------------------------Footer-------------------------*/
+
+.rodape {
+  background: linear-gradient(120deg, #050a13, #102943);
+}
+
+.rodape h2 {
+  letter-spacing: 3px;
+}
+
+.rodape p,
+.rodape small {
+  color: #bdcad8;
+}
+
+.rodape a {
+  display: inline-block;
+  color: #bdcad8;
+  text-decoration: none;
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.rodape a:hover {
+  color: white;
+  text-decoration: underline;
+}
+
+.rodape hr {
+  border-color: #8196aa;
+}
+
+.rodape .fa-brands {
+  font-size: 24px;
+  transition: transform 0.3s;
+}
+
+.rodape a:hover .fa-brands {
+  transform: scale(1.15);
+}

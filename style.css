@@ -49,8 +49,9 @@
 /*-------------------------Carousel-------------------------*/
 
 #carouselExampleInterval .carousel-item img {
-  height: 500px;
-  object-fit: fill;
+  width: 100%;
+  height: auto;
+  display: block;
 }
 
 /*-------------------------Card-------------------------*/

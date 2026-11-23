@@ -61,7 +61,7 @@
 }
 
 .card-aurora {
-  border: none;
+  border-color: #3b4046;
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 4px 15px #0002;

@@ -164,3 +164,13 @@
 .rodape a:hover .fa-brands {
   transform: scale(1.15);
 }
+
+#etapasConfigurador .nav-link {
+  --bs-nav-link-color: #102943;
+  --bs-nav-pills-link-active-bg: #102943;
+}
+
+.configurador-amostra {
+  width: 1.5rem;
+  height: 1.5rem;
+}

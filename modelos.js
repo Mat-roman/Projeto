@@ -12,11 +12,14 @@ async function buscarDados(recurso) {
 
 async function carregarVeiculos() {
   const container = document.getElementById("cardsVeiculos");
+  container.textContent = "Carregando modelos...";
+
   try {
     const veiculos = await buscarDados("veiculos");
     criarCards(veiculos);
   } catch (erro) {
     console.error("Erro nos veículos:", erro);
+    container.textContent = "Não foi possível carregar os modelos.";
   }
 }
 
@@ -55,6 +58,7 @@ function criarCards(veiculos) {
     const botao = document.createElement("a");
     botao.className = "btn btn-aurora";
     botao.textContent = "CONFIGURAR";
+    botao.href = `./Configurador.html?veiculo=${encodeURIComponent(veiculo.nome)}`;
 
     corpo.append(titulo, descricao, botao);
     card.append(img, corpo);
@@ -63,8 +67,4 @@ function criarCards(veiculos) {
   });
 }
 
-function iniciar() {
-  carregarVeiculos();
-}
-
-iniciar();
+carregarVeiculos();

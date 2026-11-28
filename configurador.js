@@ -1,5 +1,3 @@
-const API = "https://6af25ef242c6561ced3934b1.mockapi.io/api/resources";
-
 const vistas = [
   ["diagonal_direita", "Diagonal dianteira direita"],
   ["frente", "Frente"],
@@ -34,6 +32,8 @@ const abas = [...document.querySelectorAll("#etapasConfigurador [role='tab']")];
 const proximaEtapa = document.getElementById("proximaEtapa");
 const listaVersoes = document.getElementById("listaVersoes");
 const listaCores = document.getElementById("listaCores");
+const botaoSalvar = document.getElementById("salvarConfiguracao");
+const mensagemSalvar = document.getElementById("mensagemSalvar");
 
 const moeda = new Intl.NumberFormat("pt-BR", {
   style: "currency",
@@ -48,7 +48,7 @@ let fotos = [];
 let indiceFoto = 0;
 
 async function buscarDados(recurso) {
-  const resposta = await fetch(`${API}/${recurso}`);
+  const resposta = await fetch(`${AURORA_API}/${recurso}`);
 
   if (!resposta.ok) {
     throw new Error(`Erro HTTP ${resposta.status} ao buscar ${recurso}.`);
@@ -166,6 +166,72 @@ function atualizarResumo() {
     ["Câmbio", versao?.cambio],
     ["Total", formatarPreco(versao?.preco)]
   ]);
+
+  const parametros = new URLSearchParams({
+    veiculo: veiculoAtual.nome,
+    etapa: "resumo"
+  });
+
+  if (versao) {
+    parametros.set("versao", versao.id);
+  }
+
+  if (cor) {
+    parametros.set("cor", cor.id);
+  }
+
+  const logado = Boolean(obterSessaoAurora());
+  const entrar = document.getElementById("entrarParaSalvar");
+  const minhas = document.getElementById("minhasConfiguracoes");
+
+  entrar.href = `./login.html?${parametros}`;
+  entrar.hidden = logado;
+
+  minhas.href = entrar.href;
+  minhas.hidden = !logado;
+
+  botaoSalvar.hidden = !logado;
+  mensagemSalvar.textContent = "";
+}
+
+async function salvarConfiguracao() {
+  const usuarioId = obterSessaoAurora();
+  const versao = versoes.find(item => String(item.id) === seletorVersao.value);
+  const cor = cores.find(item => String(item.id) === seletorCor.value);
+
+  if (!usuarioId || !versao || !cor) {
+    mensagemSalvar.textContent = "Entre na sua conta e escolha uma versão e uma cor.";
+    return;
+  }
+
+  const dados = {
+    usuarioId,
+    veiculo: veiculoAtual.nome,
+    versao: versao.nome,
+    cor: cor.nome,
+    preco: Number(versao.preco)
+  };
+
+  botaoSalvar.disabled = true;
+  mensagemSalvar.textContent = "Salvando configuração...";
+
+  try {
+    // POST /configuracoes
+    await pedirConfiguracoes("", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(dados)
+    });
+
+    mensagemSalvar.textContent = "Configuração salva em Minhas configurações.";
+  } catch (erro) {
+    console.error(erro);
+    mensagemSalvar.textContent = erro.status === 404
+      ? "Crie o recurso configuracoes no MockAPI para salvar."
+      : "Não foi possível salvar a configuração.";
+  } finally {
+    botaoSalvar.disabled = false;
+  }
 }
 
 function exibirVersao() {
@@ -300,13 +366,24 @@ function mostrarEtapa(indice) {
   }
 }
 
-function carregarOpcoesDoModelo() {
+function carregarOpcoesDoModelo(parametros) {
   const id = String(veiculoAtual.id);
   const coresModelo = cores.filter(cor => String(cor.veiculoId) === id);
   const versoesModelo = versoes.filter(versao => String(versao.veiculoId) === id);
 
   preencherSeletor(seletorCor, coresModelo, "Nenhuma cor cadastrada");
   preencherSeletor(seletorVersao, versoesModelo, "Nenhuma versão cadastrada");
+
+  const corSolicitada = parametros.get("cor");
+  const versaoSolicitada = parametros.get("versao");
+
+  if (coresModelo.some(cor => String(cor.id) === corSolicitada)) {
+    seletorCor.value = corSolicitada;
+  }
+
+  if (versoesModelo.some(versao => String(versao.id) === versaoSolicitada)) {
+    seletorVersao.value = versaoSolicitada;
+  }
 
   criarOpcoes(listaCores, seletorCor, coresModelo, "cor", () => {
     atualizarGaleria();
@@ -333,14 +410,17 @@ async function iniciarConfigurador() {
       return;
     }
 
-    // O botão CONFIGURAR de modelos.html envia o nome na URL.
-    const nome = new URLSearchParams(window.location.search).get("veiculo");
+    const parametros = new URLSearchParams(window.location.search);
+    const nome = parametros.get("veiculo");
+
     veiculoAtual = veiculos.find(veiculo => veiculo.nome === nome) ?? veiculos[0];
     cores = coresRecebidas;
     versoes = versoesRecebidas;
 
-    carregarOpcoesDoModelo();
-    mostrarEtapa(0);
+    carregarOpcoesDoModelo(parametros);
+
+    const resumo = abas.findIndex(aba => aba.id === "aba-resumo");
+    mostrarEtapa(parametros.get("etapa") === "resumo" ? resumo : 0);
 
     mensagem.hidden = true;
     painel.hidden = false;
@@ -362,6 +442,7 @@ imagemVeiculo.addEventListener("error", () => {
 
 imagemAnterior.addEventListener("click", () => navegarFotos(-1));
 proximaImagem.addEventListener("click", () => navegarFotos(1));
+botaoSalvar.addEventListener("click", salvarConfiguracao);
 
 abas.forEach((aba, indice) => {
   aba.addEventListener("click", () => mostrarEtapa(indice));

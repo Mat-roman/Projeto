@@ -1,3 +1,7 @@
+const elemento = id => document.getElementById(id);
+const parametros = new URLSearchParams(location.search);
+const abas = [...document.querySelectorAll("#etapasConfigurador [role='tab']")];
+
 const vistas = [
   ["diagonal_direita", "Diagonal dianteira direita"],
   ["frente", "Frente"],
@@ -10,7 +14,7 @@ const vistas = [
   ["interior", "Interior"]
 ];
 
-const camposVersao = [
+const campos = [
   ["motor", "Motor"],
   ["potencia", "Potência"],
   ["tracao", "Tração"],
@@ -19,455 +23,351 @@ const camposVersao = [
   ["equipamentos", "Equipamentos"]
 ];
 
-const seletorCor = document.getElementById("seletorCor");
-const seletorVersao = document.getElementById("seletorVersao");
-const imagemVeiculo = document.getElementById("imagemVeiculo");
-const mensagemImagem = document.getElementById("mensagemImagem");
-const imagemAnterior = document.getElementById("imagemAnterior");
-const proximaImagem = document.getElementById("proximaImagem");
-const mensagem = document.getElementById("mensagemConfigurador");
-const painel = document.getElementById("painelConfigurador");
+const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const imagem = elemento("imagemVeiculo");
+const mensagemImagem = elemento("mensagemImagem");
+const anterior = elemento("imagemAnterior");
+const proxima = elemento("proximaImagem");
+const avancar = elemento("proximaEtapa");
+const salvar = elemento("salvarConfiguracao");
+const aviso = elemento("mensagemSalvar");
 
-const abas = [...document.querySelectorAll("#etapasConfigurador [role='tab']")];
-const proximaEtapa = document.getElementById("proximaEtapa");
-const listaVersoes = document.getElementById("listaVersoes");
-const listaCores = document.getElementById("listaCores");
-const botaoSalvar = document.getElementById("salvarConfiguracao");
-const mensagemSalvar = document.getElementById("mensagemSalvar");
-
-const moeda = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL"
-});
-
-let etapaAtual = 0;
-let veiculoAtual;
-let cores = [];
-let versoes = [];
+let veiculo;
+let cor;
+let versao;
 let fotos = [];
 let indiceFoto = 0;
+let etapa = 0;
 
-async function buscarDados(recurso) {
+async function buscar(recurso) {
   const resposta = await fetch(`${AURORA_API}/${recurso}`);
-
-  if (!resposta.ok) {
-    throw new Error(`Erro HTTP ${resposta.status} ao buscar ${recurso}.`);
-  }
+  if (!resposta.ok) throw new Error(`${recurso}: HTTP ${resposta.status}`);
 
   const dados = await resposta.json();
-
-  if (!Array.isArray(dados)) {
-    throw new Error(`Formato inválido no recurso ${recurso}.`);
-  }
-
+  if (!Array.isArray(dados)) throw new Error(`Resposta inválida em ${recurso}.`);
   return dados;
 }
 
-function preencherSeletor(seletor, opcoes, textoVazio) {
-  if (opcoes.length === 0) {
-    seletor.replaceChildren(new Option(textoVazio, ""));
-    seletor.disabled = true;
-    return;
-  }
-
-  seletor.replaceChildren(...opcoes.map(item => new Option(item.nome, item.id)));
-  seletor.disabled = false;
+function precoFormatado(valor) {
+  const preco = Number(valor);
+  if (valor == null || !String(valor).trim() || !Number.isFinite(preco)) return "Preço indisponível";
+  return moeda.format(preco);
 }
 
 function exibirFoto() {
   const foto = fotos[indiceFoto];
-  imagemVeiculo.hidden = true;
+  imagem.hidden = true;
   mensagemImagem.hidden = Boolean(foto);
 
   if (!foto) {
-    imagemVeiculo.removeAttribute("src");
-    imagemVeiculo.alt = "";
+    imagem.removeAttribute("src");
+    imagem.alt = "";
     return;
   }
 
-  imagemVeiculo.alt = `${veiculoAtual.nome} — ${foto.nome}`;
+  imagem.alt = `${veiculo.nome} — ${foto.nome}`;
 
-  if (imagemVeiculo.getAttribute("src") === foto.url) {
-    const carregada = imagemVeiculo.complete && imagemVeiculo.naturalWidth > 0;
-    imagemVeiculo.hidden = !carregada;
-    mensagemImagem.hidden = carregada || !imagemVeiculo.complete;
+  if (imagem.getAttribute("src") !== foto.url) {
+    imagem.src = foto.url;
     return;
   }
 
-  imagemVeiculo.src = foto.url;
+  const carregada = imagem.complete && imagem.naturalWidth > 0;
+  imagem.hidden = !carregada;
+  mensagemImagem.hidden = carregada || !imagem.complete;
 }
 
-function atualizarGaleria() {
-  const cor = cores.find(item => String(item.id) === seletorCor.value);
-  const vistaAnterior = fotos[indiceFoto]?.id;
+function atualizarFotos() {
+  const vistaAtual = fotos[indiceFoto]?.id;
 
   fotos = vistas.map(([id, nome]) => ({
     id,
     nome,
-    url: cor?.[id] || veiculoAtual[id]
-  })).filter(foto => foto.url?.trim());
+    url: cor?.[id]?.trim() || veiculo[id]?.trim()
+  })).filter(foto => foto.url);
 
-  if (fotos.length === 0 && veiculoAtual.conceito_imagens) {
-    fotos.push({
-      id: "conceito",
-      nome: "Imagem do modelo",
-      url: veiculoAtual.conceito_imagens
-    });
+  if (!fotos.length && veiculo.conceito_imagens) {
+    fotos.push({ nome: "Imagem do modelo", url: veiculo.conceito_imagens });
   }
 
-  indiceFoto = Math.max(0, fotos.findIndex(foto => foto.id === vistaAnterior));
-  imagemAnterior.disabled = fotos.length < 2;
-  proximaImagem.disabled = fotos.length < 2;
+  indiceFoto = Math.max(0, fotos.findIndex(foto => foto.id === vistaAtual));
+  anterior.disabled = fotos.length < 2;
+  proxima.disabled = anterior.disabled;
   exibirFoto();
 }
 
-function navegarFotos(direcao) {
-  if (fotos.length < 2) {
-    return;
-  }
-
-  indiceFoto = (indiceFoto + direcao + fotos.length) % fotos.length;
+function navegarFotos(passo) {
+  if (fotos.length < 2) return;
+  indiceFoto = (indiceFoto + passo + fotos.length) % fotos.length;
   exibirFoto();
 }
 
-function formatarPreco(valor) {
-  const preco = Number(valor);
-
-  return valor != null && String(valor).trim() && Number.isFinite(preco)
-    ? moeda.format(preco)
-    : "Preço indisponível";
+function criarTexto(tag, texto, classe = "") {
+  const no = document.createElement(tag);
+  no.className = classe;
+  no.textContent = texto ?? "—";
+  return no;
 }
 
-function preencherFicha(ficha, dados) {
+function preencherFicha(id, linhas) {
+  const ficha = elemento(id);
   ficha.replaceChildren();
 
-  for (const [rotulo, dado] of dados) {
-    const termo = document.createElement("dt");
-    termo.className = "col-sm-4";
-    termo.textContent = rotulo;
-
-    const valor = document.createElement("dd");
-    valor.className = "col-sm-8";
-    valor.textContent = dado ?? "—";
-
-    ficha.append(termo, valor);
+  for (const [rotulo, valor] of linhas) {
+    ficha.append(criarTexto("dt", rotulo, "col-sm-4"), criarTexto("dd", valor, "col-sm-8"));
   }
 }
 
 function atualizarResumo() {
-  const cor = cores.find(item => String(item.id) === seletorCor.value);
-  const versao = versoes.find(item => String(item.id) === seletorVersao.value);
-
-  preencherFicha(document.getElementById("resumoConfiguracao"), [
-    ["Modelo", veiculoAtual.nome],
+  preencherFicha("resumoConfiguracao", [
+    ["Modelo", veiculo.nome],
     ["Cor", cor?.nome],
     ["Versão", versao?.nome],
     ["Motor", versao?.motor],
     ["Câmbio", versao?.cambio],
-    ["Total", formatarPreco(versao?.preco)]
+    ["Total", precoFormatado(versao?.preco)]
   ]);
 
-  const parametros = new URLSearchParams({
-    veiculo: veiculoAtual.nome,
-    etapa: "resumo"
-  });
-
-  if (versao) {
-    parametros.set("versao", versao.id);
-  }
-
-  if (cor) {
-    parametros.set("cor", cor.id);
-  }
+  const retorno = new URLSearchParams({ veiculo: veiculo.nome, etapa: "resumo" });
+  if (cor) retorno.set("cor", cor.id);
+  if (versao) retorno.set("versao", versao.id);
 
   const logado = Boolean(obterSessaoAurora());
-  const entrar = document.getElementById("entrarParaSalvar");
-  const minhas = document.getElementById("minhasConfiguracoes");
+  const entrar = elemento("entrarParaSalvar");
+  const minhas = elemento("minhasConfiguracoes");
 
-  entrar.href = `./login.html?${parametros}`;
-  entrar.hidden = logado;
-
+  entrar.href = `./login.html?${retorno}`;
   minhas.href = entrar.href;
+  entrar.hidden = logado;
   minhas.hidden = !logado;
-
-  botaoSalvar.hidden = !logado;
-  mensagemSalvar.textContent = "";
+  salvar.hidden = !logado;
+  aviso.textContent = "";
 }
 
-async function salvarConfiguracao() {
-  const usuarioId = obterSessaoAurora();
-  const versao = versoes.find(item => String(item.id) === seletorVersao.value);
-  const cor = cores.find(item => String(item.id) === seletorCor.value);
+function atualizarVersao() {
+  elemento("semVersao").hidden = Boolean(versao);
+  elemento("detalhesVersao").hidden = !versao;
+  elemento("precoVersao").textContent = precoFormatado(versao?.preco);
+  elemento("equipamentosInterior").textContent = versao?.equipamentos || "Equipamentos indisponíveis.";
 
-  if (!usuarioId || !versao || !cor) {
-    mensagemSalvar.textContent = "Entre na sua conta e escolha uma versão e uma cor.";
-    return;
-  }
-
-  const dados = {
-    usuarioId,
-    veiculo: veiculoAtual.nome,
-    versao: versao.nome,
-    cor: cor.nome,
-    preco: Number(versao.preco)
-  };
-
-  botaoSalvar.disabled = true;
-  mensagemSalvar.textContent = "Salvando configuração...";
-
-  try {
-    // POST /configuracoes
-    await pedirConfiguracoes("", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(dados)
-    });
-
-    mensagemSalvar.textContent = "Configuração salva em Minhas configurações.";
-  } catch (erro) {
-    console.error(erro);
-    mensagemSalvar.textContent = erro.status === 404
-      ? "Crie o recurso configuracoes no MockAPI para salvar."
-      : "Não foi possível salvar a configuração.";
-  } finally {
-    botaoSalvar.disabled = false;
-  }
-}
-
-function exibirVersao() {
-  const versao = versoes.find(item => String(item.id) === seletorVersao.value);
-  const detalhes = document.getElementById("detalhesVersao");
-
-  detalhes.hidden = !versao;
-  document.getElementById("semVersao").hidden = Boolean(versao);
-  document.getElementById("precoVersao").textContent = formatarPreco(versao?.preco);
-  document.getElementById("equipamentosInterior").textContent =
-    versao?.equipamentos || "Equipamentos indisponíveis.";
-
-  if (versao) {
-    preencherFicha(
-      document.getElementById("fichaVersao"),
-      camposVersao.map(([campo, rotulo]) => [rotulo, versao[campo]])
-    );
-  }
-
+  preencherFicha("fichaVersao", campos.map(([campo, rotulo]) => [rotulo, versao?.[campo]]));
   atualizarResumo();
 }
 
-function marcarOpcao(lista, id) {
-  for (const botao of lista.querySelectorAll("button")) {
-    const selecionado = botao.value === id;
-    botao.classList.toggle("active", selecionado);
-    botao.setAttribute("aria-pressed", String(selecionado));
-  }
-}
+function criarOpcoes(id, opcoes, escolhida, tipo, selecionar) {
+  const lista = elemento(id);
+  lista.replaceChildren();
 
-function criarOpcoes(lista, seletor, opcoes, tipo, aoSelecionar) {
-  const botoes = opcoes.map(opcao => {
+  if (!opcoes.length) {
+    lista.textContent = tipo === "cor" ? "Nenhuma cor cadastrada." : "Nenhuma versão cadastrada.";
+    return;
+  }
+
+  for (const opcao of opcoes) {
     const botao = document.createElement("button");
     botao.type = "button";
-    botao.value = String(opcao.id);
     botao.className = "btn btn-outline-dark text-start rounded-3 p-3";
-
-    const nome = document.createElement("strong");
-    nome.textContent = opcao.nome;
+    botao.append(criarTexto("strong", opcao.nome));
 
     if (tipo === "cor") {
       const amostra = document.createElement("span");
       amostra.className = "configurador-amostra d-inline-block rounded-circle border align-middle me-2";
       amostra.style.backgroundColor = opcao.hex;
       amostra.setAttribute("aria-hidden", "true");
-      botao.append(amostra, nome);
+      botao.prepend(amostra);
     } else {
-      const ficha = document.createElement("span");
-      ficha.className = "d-block small mt-1";
-      ficha.textContent = [opcao.motor, opcao.cambio].filter(Boolean).join(" · ");
-
-      const preco = document.createElement("span");
-      preco.className = "d-block mt-2";
-      preco.textContent = formatarPreco(opcao.preco);
-
-      botao.append(nome, ficha, preco);
+      const motorECambio = [opcao.motor, opcao.cambio].filter(Boolean).join(" · ");
+      botao.append(
+        criarTexto("span", motorECambio, "d-block small mt-1"),
+        criarTexto("span", precoFormatado(opcao.preco), "d-block mt-2")
+      );
     }
 
-    botao.addEventListener("click", () => {
-      seletor.value = botao.value;
-      marcarOpcao(lista, seletor.value);
-      aoSelecionar();
-    });
+    botao.classList.toggle("active", opcao === escolhida);
+    botao.setAttribute("aria-pressed", String(opcao === escolhida));
 
-    return botao;
-  });
+    botao.onclick = () => {
+      for (const item of lista.children) {
+        item.classList.toggle("active", item === botao);
+        item.setAttribute("aria-pressed", String(item === botao));
+      }
 
-  lista.replaceChildren(...botoes);
+      selecionar(opcao);
+    };
 
-  if (botoes.length === 0) {
-    lista.textContent = seletor.options[0].textContent;
+    lista.append(botao);
   }
-
-  marcarOpcao(lista, seletor.value);
 }
 
-function preencherComparacao(versoesModelo) {
-  const tabela = document.getElementById("tabelaComparacao");
-  const cabecalho = document.createElement("thead");
-  const linhaCabecalho = cabecalho.insertRow();
+function compararVersoes(versoes) {
+  const tabela = elemento("tabelaComparacao");
+  tabela.replaceChildren();
 
-  for (const titulo of ["Ficha técnica", ...versoesModelo.map(versao => versao.nome)]) {
-    const coluna = document.createElement("th");
-    coluna.scope = "col";
-    coluna.textContent = titulo;
-    linhaCabecalho.append(coluna);
+  const cabecalho = tabela.createTHead().insertRow();
+
+  for (const nome of ["Ficha técnica", ...versoes.map(item => item.nome)]) {
+    const titulo = criarTexto("th", nome);
+    titulo.scope = "col";
+    cabecalho.append(titulo);
   }
 
-  const corpo = document.createElement("tbody");
+  const corpo = tabela.createTBody();
 
-  for (const [campo, rotulo] of [...camposVersao, ["preco", "Preço"]]) {
+  for (const [campo, rotulo] of [...campos, ["preco", "Preço"]]) {
     const linha = corpo.insertRow();
-    const titulo = document.createElement("th");
+    const titulo = criarTexto("th", rotulo);
     titulo.scope = "row";
-    titulo.textContent = rotulo;
     linha.append(titulo);
 
-    for (const versao of versoesModelo) {
+    for (const item of versoes) {
       linha.insertCell().textContent =
-        campo === "preco" ? formatarPreco(versao.preco) : versao[campo] ?? "—";
+        campo === "preco" ? precoFormatado(item.preco) : item[campo] ?? "—";
     }
   }
 
-  tabela.replaceChildren(cabecalho, corpo);
-  document.getElementById("botaoComparar").hidden = versoesModelo.length < 2;
+  elemento("botaoComparar").hidden = versoes.length < 2;
 }
 
 function mostrarEtapa(indice) {
-  etapaAtual = indice;
+  etapa = indice;
 
-  abas.forEach((aba, posicao) => {
-    const ativa = posicao === indice;
+  abas.forEach((aba, i) => {
+    const ativa = i === etapa;
     aba.classList.toggle("active", ativa);
     aba.setAttribute("aria-selected", String(ativa));
     aba.tabIndex = ativa ? 0 : -1;
-
-    const secao = document.getElementById(aba.getAttribute("aria-controls"));
-    secao.hidden = !ativa;
+    elemento(aba.getAttribute("aria-controls")).hidden = !ativa;
   });
 
-  const seguinte = abas[indice + 1];
-  proximaEtapa.hidden = !seguinte;
-  proximaEtapa.textContent = seguinte ? `Avançar: ${seguinte.textContent.trim()} →` : "";
+  const seguinte = abas[etapa + 1];
+  avancar.hidden = !seguinte;
+  avancar.textContent = seguinte ? `Avançar: ${seguinte.textContent.trim()} →` : "";
 
-  if (abas[indice].id === "aba-interior") {
-    const indiceInterior = fotos.findIndex(foto => foto.id === "interior");
+  if (abas[etapa].id !== "aba-interior") return;
+  const interior = fotos.findIndex(foto => foto.id === "interior");
+  if (interior < 0) return;
 
-    if (indiceInterior >= 0) {
-      indiceFoto = indiceInterior;
-      exibirFoto();
-    }
-  }
+  indiceFoto = interior;
+  exibirFoto();
 }
 
-function carregarOpcoesDoModelo(parametros) {
-  const id = String(veiculoAtual.id);
-  const coresModelo = cores.filter(cor => String(cor.veiculoId) === id);
-  const versoesModelo = versoes.filter(versao => String(versao.veiculoId) === id);
+async function salvarConfiguracao() {
+  const usuarioId = obterSessaoAurora();
 
-  preencherSeletor(seletorCor, coresModelo, "Nenhuma cor cadastrada");
-  preencherSeletor(seletorVersao, versoesModelo, "Nenhuma versão cadastrada");
-
-  const corSolicitada = parametros.get("cor");
-  const versaoSolicitada = parametros.get("versao");
-
-  if (coresModelo.some(cor => String(cor.id) === corSolicitada)) {
-    seletorCor.value = corSolicitada;
+  if (!usuarioId || !cor || !versao) {
+    aviso.textContent = "Entre na sua conta e escolha uma versão e uma cor.";
+    return;
   }
 
-  if (versoesModelo.some(versao => String(versao.id) === versaoSolicitada)) {
-    seletorVersao.value = versaoSolicitada;
-  }
+  const configuracao = {
+    usuarioId,
+    veiculo: veiculo.nome,
+    versao: versao.nome,
+    cor: cor.nome,
+    preco: Number(versao.preco)
+  };
 
-  criarOpcoes(listaCores, seletorCor, coresModelo, "cor", () => {
-    atualizarGaleria();
-    atualizarResumo();
-  });
+  salvar.disabled = true;
+  aviso.textContent = "Salvando configuração...";
 
-  criarOpcoes(listaVersoes, seletorVersao, versoesModelo, "versao", exibirVersao);
-  preencherComparacao(versoesModelo);
-
-  atualizarGaleria();
-  exibirVersao();
-}
-
-async function iniciarConfigurador() {
   try {
-    const [veiculos, coresRecebidas, versoesRecebidas] = await Promise.all([
-      buscarDados("veiculos"),
-      buscarDados("cores"),
-      buscarDados("versoes")
-    ]);
+    await pedirConfiguracoes("", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(configuracao)
+    });
+    aviso.textContent = "Configuração salva em Minhas configurações.";
+  } catch (erro) {
+    console.error(erro);
+    aviso.textContent = erro.status === 404
+      ? "Crie o recurso configuracoes no MockAPI para salvar."
+      : "Não foi possível salvar a configuração.";
+  } finally {
+    salvar.disabled = false;
+  }
+}
 
-    if (veiculos.length === 0) {
+async function iniciar() {
+  const mensagem = elemento("mensagemConfigurador");
+
+  try {
+    const [veiculos, cores, versoes] = await Promise.all(
+      ["veiculos", "cores", "versoes"].map(buscar)
+    );
+
+    veiculo = veiculos.find(item => item.nome === parametros.get("veiculo")) ?? veiculos[0];
+
+    if (!veiculo) {
       mensagem.textContent = "Nenhum modelo disponível.";
       return;
     }
 
-    const parametros = new URLSearchParams(window.location.search);
-    const nome = parametros.get("veiculo");
+    const doModelo = item => String(item.veiculoId) === String(veiculo.id);
+    const coresDoModelo = cores.filter(doModelo);
+    const versoesDoModelo = versoes.filter(doModelo);
 
-    veiculoAtual = veiculos.find(veiculo => veiculo.nome === nome) ?? veiculos[0];
-    cores = coresRecebidas;
-    versoes = versoesRecebidas;
+    cor = coresDoModelo.find(item => String(item.id) === parametros.get("cor")) ?? coresDoModelo[0];
+    versao = versoesDoModelo.find(item => String(item.id) === parametros.get("versao")) ?? versoesDoModelo[0];
 
-    carregarOpcoesDoModelo(parametros);
+    criarOpcoes("listaCores", coresDoModelo, cor, "cor", opcao => {
+      cor = opcao;
+      atualizarFotos();
+      atualizarResumo();
+    });
 
-    const resumo = abas.findIndex(aba => aba.id === "aba-resumo");
-    mostrarEtapa(parametros.get("etapa") === "resumo" ? resumo : 0);
+    criarOpcoes("listaVersoes", versoesDoModelo, versao, "versao", opcao => {
+      versao = opcao;
+      atualizarVersao();
+    });
 
+    compararVersoes(versoesDoModelo);
+    atualizarFotos();
+    atualizarVersao();
+    mostrarEtapa(parametros.get("etapa") === "resumo" ? abas.length - 1 : 0);
     mensagem.hidden = true;
-    painel.hidden = false;
+    elemento("painelConfigurador").hidden = false;
   } catch (erro) {
     console.error(erro);
     mensagem.textContent = "Não foi possível carregar o configurador.";
   }
 }
 
-imagemVeiculo.addEventListener("load", () => {
-  imagemVeiculo.hidden = false;
+imagem.onload = () => {
+  imagem.hidden = false;
   mensagemImagem.hidden = true;
-});
+};
 
-imagemVeiculo.addEventListener("error", () => {
-  imagemVeiculo.hidden = true;
+imagem.onerror = () => {
+  imagem.hidden = true;
   mensagemImagem.hidden = false;
+};
+
+anterior.onclick = () => navegarFotos(-1);
+proxima.onclick = () => navegarFotos(1);
+salvar.onclick = salvarConfiguracao;
+
+abas.forEach((aba, i) => {
+  aba.onclick = () => mostrarEtapa(i);
+
+  aba.onkeydown = evento => {
+    let destino;
+
+    if (evento.key === "ArrowLeft") destino = (i + abas.length - 1) % abas.length;
+    else if (evento.key === "ArrowRight") destino = (i + 1) % abas.length;
+    else if (evento.key === "Home") destino = 0;
+    else if (evento.key === "End") destino = abas.length - 1;
+    else return;
+
+    evento.preventDefault();
+    mostrarEtapa(destino);
+    abas[destino].focus();
+  };
 });
 
-imagemAnterior.addEventListener("click", () => navegarFotos(-1));
-proximaImagem.addEventListener("click", () => navegarFotos(1));
-botaoSalvar.addEventListener("click", salvarConfiguracao);
+avancar.onclick = () => {
+  if (etapa + 1 >= abas.length) return;
+  mostrarEtapa(etapa + 1);
+  abas[etapa].focus();
+};
 
-abas.forEach((aba, indice) => {
-  aba.addEventListener("click", () => mostrarEtapa(indice));
-
-  aba.addEventListener("keydown", evento => {
-    const destinos = {
-      ArrowLeft: (indice + abas.length - 1) % abas.length,
-      ArrowRight: (indice + 1) % abas.length,
-      Home: 0,
-      End: abas.length - 1
-    };
-
-    const destino = destinos[evento.key];
-
-    if (destino !== undefined) {
-      evento.preventDefault();
-      mostrarEtapa(destino);
-      abas[destino].focus();
-    }
-  });
-});
-
-proximaEtapa.addEventListener("click", () => {
-  mostrarEtapa(etapaAtual + 1);
-  abas[etapaAtual].focus();
-});
-
-iniciarConfigurador();
+iniciar();

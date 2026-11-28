@@ -1,43 +1,20 @@
 const AURORA_API = "https://6af25ef242c6561ced3934b1.mockapi.io/api/resources";
 const RECURSO_CONFIGURACOES = `${AURORA_API}/configuracoes`;
-const CHAVE_SESSAO = "aurora.sessaoDemo";
-const CHAVE_NAVEGADOR = "aurora.usuarioDemo";
+const USUARIO_AURORA = "aurora";
+const CHAVE_LOGIN = "aurora.login";
 
-function obterSessaoAurora() {
-  return sessionStorage.getItem(CHAVE_SESSAO);
-}
-
-function iniciarSessaoAurora(usuario, senha) {
-  if (usuario.trim().toLowerCase() !== "aurora" || senha !== "1234") {
-    return false;
-  }
-
-  let usuarioId = localStorage.getItem(CHAVE_NAVEGADOR);
-
-  if (!usuarioId) {
-    const numeros = crypto.getRandomValues(new Uint32Array(4));
-    usuarioId = Array.from(
-      numeros,
-      numero => numero.toString(16).padStart(8, "0")
-    ).join("");
-
-    localStorage.setItem(CHAVE_NAVEGADOR, usuarioId);
-  }
-
-  sessionStorage.setItem(CHAVE_SESSAO, usuarioId);
-  return true;
+function estaLogado() {
+  return localStorage.getItem(CHAVE_LOGIN) === USUARIO_AURORA;
 }
 
 async function pedirConfiguracoes(caminho = "", opcoes) {
   const resposta = await fetch(RECURSO_CONFIGURACOES + caminho, opcoes);
-
-  if (!resposta.ok) {
-    const erro = new Error(`HTTP ${resposta.status} em /configuracoes`);
-    erro.status = resposta.status;
-    throw erro;
+  if (resposta.ok) {
+    return resposta;
   }
-
-  return resposta;
+  const erro = new Error(`HTTP ${resposta.status} em /configuracoes`);
+  erro.status = resposta.status;
+  throw erro;
 }
 
 function iniciarAreaUsuario(formulario) {
@@ -48,20 +25,9 @@ function iniciarAreaUsuario(formulario) {
   const lista = document.getElementById("listaSalvas");
   const voltar = document.getElementById("voltarAoConfigurador");
 
-  const parametros = new URLSearchParams(window.location.search);
-  const retorno = new URLSearchParams();
-
-  for (const chave of ["veiculo", "versao", "cor", "etapa"]) {
-    if (parametros.has(chave)) {
-      retorno.set(chave, parametros.get(chave));
-    }
-  }
-
-  if (retorno.size > 0) {
-    voltar.href = `./Configurador.html?${retorno}`;
-  }
-
   let carregamento = 0;
+
+  voltar.href = `./Configurador.html${window.location.search}`;
 
   function criarItem(configuracao) {
     const item = document.createElement("li");
@@ -73,10 +39,7 @@ function iniciarAreaUsuario(formulario) {
 
     const detalhes = document.createElement("span");
     detalhes.className = "d-block small text-body-secondary";
-    detalhes.textContent = [configuracao.versao, configuracao.cor]
-      .filter(Boolean)
-      .join(" · ");
-
+    detalhes.textContent = [configuracao.versao, configuracao.cor].filter(Boolean).join(" · ");
     dados.append(veiculo, detalhes);
 
     const remover = document.createElement("button");
@@ -85,13 +48,11 @@ function iniciarAreaUsuario(formulario) {
     remover.textContent = "Excluir";
     remover.setAttribute("aria-label", `Excluir configuração de ${configuracao.veiculo}`);
 
-    remover.addEventListener("click", async () => {
+    remover.onclick = async () => {
       const vez = carregamento;
       remover.disabled = true;
-      mensagem.textContent = "Excluindo configuração...";
 
       try {
-        // DELETE /configuracoes/:id
         await pedirConfiguracoes(`/${encodeURIComponent(configuracao.id)}`, {
           method: "DELETE"
         });
@@ -99,20 +60,17 @@ function iniciarAreaUsuario(formulario) {
         if (vez !== carregamento) {
           return;
         }
-
         item.remove();
-        mensagem.textContent = lista.children.length
-          ? "Configuração excluída."
-          : "Configuração excluída. Nenhuma configuração salva.";
+
       } catch (erro) {
         console.error(erro);
-
-        if (vez === carregamento) {
-          mensagem.textContent = "Não foi possível excluir a configuração.";
-          remover.disabled = false;
+        if (vez !== carregamento) {
+          return;
         }
+        mensagem.textContent = "Não foi possível excluir a configuração.";
+        remover.disabled = false;
       }
-    });
+    };
 
     item.append(dados, remover);
     return item;
@@ -120,70 +78,58 @@ function iniciarAreaUsuario(formulario) {
 
   async function exibirAreaUsuario() {
     const vez = ++carregamento;
-    const usuarioId = obterSessaoAurora();
+    const logado = estaLogado();
 
-    painelLogin.hidden = Boolean(usuarioId);
-    painelConta.hidden = !usuarioId;
+    painelLogin.hidden = logado;
+    painelConta.hidden = !logado;
     lista.replaceChildren();
-    mensagem.textContent = "";
 
-    if (!usuarioId) {
+    if (!logado) {
       return;
     }
 
-    mensagem.textContent = "Carregando configurações...";
-
     try {
-      // GET /configuracoes?usuarioId=...
-      const filtro = new URLSearchParams({ usuarioId });
-      const resposta = await pedirConfiguracoes(`?${filtro}`);
-      const dados = await resposta.json();
-      const salvas = dados.filter(configuracao => configuracao.usuarioId === usuarioId);
+      const resposta = await pedirConfiguracoes();
+      const salvas = await resposta.json();
 
       if (vez !== carregamento) {
         return;
       }
-
       lista.replaceChildren(...salvas.map(criarItem));
       mensagem.textContent = salvas.length ? "" : "Nenhuma configuração salva.";
     } catch (erro) {
       console.error(erro);
-
-      if (vez === carregamento) {
-        mensagem.textContent = erro.status === 404
-          ? "Crie o recurso configuracoes no MockAPI para carregar a lista."
-          : "Não foi possível carregar as configurações.";
+      if (vez !== carregamento) {
+        return;
       }
     }
   }
 
-  formulario.addEventListener("submit", evento => {
+  formulario.onsubmit = evento => {
     evento.preventDefault();
 
-    const usuario = document.getElementById("usuario").value;
+    const usuario = document.getElementById("usuario").value.trim().toLowerCase();
     const senha = document.getElementById("senha").value;
 
-    if (!iniciarSessaoAurora(usuario, senha)) {
+    if (usuario !== USUARIO_AURORA || senha !== "1234") {
       erroLogin.textContent = "Usuário ou senha incorretos.";
       erroLogin.hidden = false;
       return;
     }
 
+    localStorage.setItem(CHAVE_LOGIN, USUARIO_AURORA);
     formulario.reset();
     erroLogin.hidden = true;
     exibirAreaUsuario();
-  });
+  };
 
-  document.getElementById("sair").addEventListener("click", () => {
-    sessionStorage.removeItem(CHAVE_SESSAO);
+  document.getElementById("sair").onclick = () => {
+    localStorage.removeItem(CHAVE_LOGIN);
     exibirAreaUsuario();
-  });
+  };
 
   exibirAreaUsuario();
 }
 
 const formularioLogin = document.getElementById("formLogin");
-
-if (formularioLogin) {
-  iniciarAreaUsuario(formularioLogin);
-}
+if (formularioLogin) iniciarAreaUsuario(formularioLogin);

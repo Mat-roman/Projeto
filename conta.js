@@ -27,7 +27,7 @@ function iniciarAreaUsuario(formulario) {
 
   let carregamento = 0;
 
-  voltar.href = `./Configurador.html${window.location.search}`;
+  voltar.href = `./configurador.html${window.location.search}`;
 
   function criarItem(configuracao) {
     const item = document.createElement("li");

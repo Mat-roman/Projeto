@@ -132,7 +132,7 @@ function atualizarResumo() {
   if (cor) retorno.set("cor", cor.id);
   if (versao) retorno.set("versao", versao.id);
 
-  const logado = Boolean(obterSessaoAurora());
+  const logado = estaLogado();
   const entrar = elemento("entrarParaSalvar");
   const minhas = elemento("minhasConfiguracoes");
 
@@ -252,15 +252,13 @@ function mostrarEtapa(indice) {
 }
 
 async function salvarConfiguracao() {
-  const usuarioId = obterSessaoAurora();
-
-  if (!usuarioId || !cor || !versao) {
+  if (!estaLogado() || !cor || !versao) {
     aviso.textContent = "Entre na sua conta e escolha uma versão e uma cor.";
     return;
   }
 
   const configuracao = {
-    usuarioId,
+    usuarioId: USUARIO_AURORA,
     veiculo: veiculo.nome,
     versao: versao.nome,
     cor: cor.nome,

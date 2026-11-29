@@ -29,19 +29,27 @@ function criarCarousel(imagens) {
 
     if (index === 0) slide.classList.add("active");
 
-    slide.dataset.bsInterval = "10000";
-
+    slide.dataset.bsInterval = "5000";
+    
     const img = document.createElement("img");
     img.src = item.imagem;
     img.alt = item.nome;
     img.className = "d-block w-100";
 
-    slide.appendChild(img);
+    const link = document.createElement("a");
+    link.href = "./modelos.html";
+    link.setAttribute("aria-label", `${item.nome} - ver modelos`);
+    link.appendChild(img);
+
+    slide.appendChild(link);
     carousel.appendChild(slide);
   });
 
   if (imagens.length > 1) {
-    bootstrap.Carousel.getOrCreateInstance(document.getElementById("carouselExampleInterval")).cycle();
+    bootstrap.Carousel.getOrCreateInstance(
+      document.getElementById("carouselExampleInterval"),
+      { interval: 5000, ride: false, pause: false }
+    ).cycle();
   }
 }
 
@@ -90,6 +98,14 @@ function criarCards(veiculos) {
     const botao = document.createElement("a");
     botao.className = "btn btn-aurora";
     botao.textContent = "SAIBA MAIS";
+    botao.href = `./configurador.html?veiculo=${encodeURIComponent(veiculo.nome)}`;
+
+
+    const destino = botao.href;
+    img.style.cursor = "pointer";
+    img.onclick = () => (location.href = destino);
+    titulo.style.cursor = "pointer";
+    titulo.onclick = () => (location.href = destino);
 
     corpo.append(titulo, descricao, botao);
     card.append(img, corpo);
